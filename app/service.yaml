@@ -1,0 +1,14 @@
+# Kubernetes Service for SWEN Workload
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: swen-service
+spec:
+  selector:
+    app: swen-workload
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: ClusterIP

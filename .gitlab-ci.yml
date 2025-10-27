@@ -1,0 +1,64 @@
+# GitLab CI/CD Pipeline for SWEN Prototype
+# This demonstrates GitOps automation with plan/apply steps
+
+stages:
+  - validate
+  - plan
+  - apply
+
+variables:
+  TF_VERSION: "1.5.0"
+
+# Validate Terraform
+validate:
+  stage: validate
+  image: hashicorp/terraform:$TF_VERSION
+  script:
+    - cd infra/terraform
+    - terraform init
+    - terraform validate
+  only:
+    - main
+    - ai-recommendation
+
+# Plan Terraform changes
+plan:
+  stage: plan
+  image: hashicorp/terraform:$TF_VERSION
+  script:
+    - cd infra/terraform
+    - terraform init
+    - terraform plan -var-file=terraform.tfvars -out=tfplan
+  artifacts:
+    paths:
+      - infra/terraform/tfplan
+  only:
+    - main
+    - ai-recommendation
+
+# Apply Terraform changes (requires manual approval for ai-recommendation branch)
+apply:
+  stage: apply
+  image: hashicorp/terraform:$TF_VERSION
+  script:
+    - cd infra/terraform
+    - terraform init
+    - terraform apply -auto-approve tfplan
+  dependencies:
+    - plan
+  only:
+    - main
+  when: manual  # Manual approval for production
+
+apply_ai:
+  stage: apply
+  image: hashicorp/terraform:$TF_VERSION
+  script:
+    - cd infra/terraform
+    - terraform init
+    - terraform apply -auto-approve tfplan
+  dependencies:
+    - plan
+  only:
+    - ai-recommendation
+  when: manual  # Manual approval for AI recommendations
